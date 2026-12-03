@@ -8,6 +8,8 @@ Author: David Alejandro Acosta Lara
 
 - Part 1, 10 laps on the empty track: https://youtu.be/R2zb1wxeGxU 
 - Part 2, 10 laps with obstacles and a second robot: https://youtu.be/VYLAce3_tFw
+- Part 3, a) 10 laps on empty track and 3 robots to compete: https://youtu.be/N0zOQGnQ-r8
+- Part 3, b) 10 laps with obstacles and 3 robots to compete: https://youtu.be/Pn86GhFZf0Q
 
 ## Recorded data
 
@@ -15,6 +17,8 @@ I recorded the topics /scan, /ego_racecar/odom and /drive with ros2 bag during t
 
 - Part 1 data: https://drive.google.com/file/d/1KSzitwdU4pR1uaGulKx8Iug8MXLm-JPS/view?usp=sharing
 - Part 2 data: https://drive.google.com/file/d/1RnzC3khG2e_c9VdPasu_zdGBQ8Wc0TtR/view?usp=sharing
+- Part 3a data:https://drive.google.com/file/d/12YfdFcnW9OwkJ0YTlV5Dqa0eMaYKC-uR/view?usp=drive_link
+- Part 3b data:
 
 Each folder has three files per car:
 
