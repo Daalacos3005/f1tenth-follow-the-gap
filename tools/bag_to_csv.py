@@ -5,17 +5,20 @@ from rosidl_runtime_py.utilities import get_message
 
 bag = sys.argv[1]
 out = bag + '_csv'
-scan_every = 10
+scan_every = 20
 os.makedirs(out, exist_ok=True)
 
 reader = rosbag2_py.SequentialReader()
-reader.open(rosbag2_py.StorageOptions(uri=bag, storage_id='sqlite3'),
+reader.open(rosbag2_py.StorageOptions(uri=bag, storage_id='mcap'),
             rosbag2_py.ConverterOptions('cdr', 'cdr'))
 types = {t.name: t.type for t in reader.get_all_topics_and_types()}
 
-odom_files = {'/ego_racecar/odom': 'odom.csv', '/opp_racecar/odom': 'opp_odom.csv'}
-drive_files = {'/drive': 'drive.csv', '/opp_drive': 'opp_drive.csv'}
-scan_files = {'/scan': 'scan.csv', '/opp_scan': 'opp_scan.csv'}
+odom_files = {'/ego_racecar/odom': 'odom.csv', '/opp_racecar/odom': 'opp_odom.csv',
+'/opp2_racecar/odom': 'opp2_odom.csv', '/opp3_racecar/odom': 'opp3_odom.csv'}
+drive_files = {'/drive': 'drive.csv', '/opp_drive': 'opp_drive.csv',
+'/opp2_drive': 'opp2_drive.csv', '/opp3_drive': 'opp3_drive.csv'}
+scan_files = {'/scan': 'scan.csv', '/opp_scan': 'opp_scan.csv',
+'/opp2_scan': 'opp2_scan.csv', '/opp3_scan': 'opp3_scan.csv'}
 
 files = {}
 def writer(name, header):

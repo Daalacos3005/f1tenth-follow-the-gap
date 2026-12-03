@@ -25,9 +25,12 @@ setup(
             'mi_gap = controllers.mi_gap_node:main',
             'mi_gap_parte2 = controllers.mi_gap_parte2_node:main',
             'opp_gap = controllers.opp_gap_node:main',
+            'opp2_gap = controllers.opp2_gap_node:main',
+            'opp3_gap = controllers.opp3_gap_node:main',
             'purepursuit_node = controllers.purepursuit_node:main',
             'rrt_node = controllers.rrt_node:main',
             'mpc_node = controllers.mpc_node:main',
+            'race_table = controllers.race_table_node:main',
         ],
     },
 )

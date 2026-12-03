@@ -14,24 +14,43 @@ class MiGap(Node):
         super().__init__('mi_gap_parte2')
         self.create_subscription(LaserScan, '/scan', self.scan_cb, 10)
         self.pub = self.create_publisher(AckermannDriveStamped, '/drive', 10)
+        self.last_scan_t = 0.0
 
         # Parameters of the algorithm
         self.max_range = 10.0             
         self.car_width = 0.31             
         self.safety_margin = 0.15         
-        self.disparity_threshold = 0.4    
+        self.disparity_threshold = 0.3    
         self.bubble_radius = 0.45         
-        self.gap_threshold = 1.5          
-        self.v_max = 9.5               
-        self.v_min = 5                
-        self.steer_for_vmin = 0.30   
+        self.gap_threshold = 1.7          
+        self.v_max = 8.0               
+        self.v_min = 4.0               
+        self.steer_for_vmin = 0.35   
         
         self.brake_decel = 5.5
         self.front_margin = 2.0
-        self.front_cone_deg = 10.0
+        self.front_cone_deg = 9.0
+
+        self.base_gap = self.gap_threshold
+        self.pass_dist = 5.0
+        self.pass_width = 0.60
+        self.pass_depth = 8.0
+        self.hold_time = 1.5
+        self.hold_gap = 2.5
+        self.wait_time = 10.0
+        self.hold_until = 0.0
+        self.start_time = self.get_clock().now()
+
+        self.yaw = None
+        self.yaw_hist = []
+        self.odom_dist = 0.0
+        self.odom_last = None
+        self.max_turn = math.radians(100)
+        self.turn_look = 3.0
+
 
         self.get_logger().info('My controller started')
-        self.center_weight = 0.35
+        self.center_weight = 0.40
         self.create_subscription(Odometry, '/ego_racecar/odom', self.odom_cb, 10)
         self.start_pos=  None
         self.heading = None
@@ -126,12 +145,30 @@ class MiGap(Node):
         w= self.center_weight
         return int(round((1-w) * i_far + w * i_center))
 
+    def gap_with(self, raw, angle_inc, threshold):
+        self.gap_threshold = threshold
+        ranges, corners = self.extend_disparities(raw, angle_inc)
+        ranges, i_min = self.apply_bubble(ranges, angle_inc)
+        start, end, length = self.find_max_gap(ranges)
+        self.gap_threshold = self.base_gap
+        return ranges, corners, i_min, start, end, length
 
 
     def odom_cb(self, msg):
         x = msg.pose.pose.position.x
         y = msg.pose.pose.position.y
         q = msg.pose.pose.orientation
+
+        yaw = 2.0 * np.arctan2(q.z, q.w)
+        self.yaw = yaw
+        if self.odom_last is not None:
+            self.odom_dist += math.hypot(x - self.odom_last[0], y - self.odom_last[1])
+        self.odom_last = (x, y)
+        if not self.yaw_hist or self.odom_dist - self.yaw_hist[-1][0] > 0.1:
+            self.yaw_hist.append((self.odom_dist, yaw))
+        while len(self.yaw_hist) > 2 and self.odom_dist - self.yaw_hist[1][0] > self.turn_look:
+            self.yaw_hist.pop(0)
+
         now = self.get_clock().now()
         pos = np.array([x, y])
         if self.start_pos is None:
@@ -188,7 +225,7 @@ class MiGap(Node):
         marker.color.g = 1.0
         marker.color.b = 0.0
         marker.color.a = 1.0
-        marker.text = (f'Laps: {self.lap_count} | Time: {current: .1f} s |'
+        marker.text = (f'MAIN ROBOT |Laps: {self.lap_count} | Time: {current: .1f} s |'
                         f'Last: {last} | Best: {best}')
         array = MarkerArray()
         array.markers.append(marker)
@@ -215,10 +252,36 @@ class MiGap(Node):
 
 
     def scan_cb(self, scan):
+
+        now_t = self.get_clock().now().nanoseconds / 1e9
+        if now_t - self.last_scan_t < 0.01:
+            return
+        self.last_scan_t = now_t
+
         raw, angles = self.preprocess(scan)
-        ranges, corners = self.extend_disparities(raw, scan.angle_increment)
-        ranges, i_min = self.apply_bubble(ranges, scan.angle_increment)
-        start, end, length = self.find_max_gap(ranges)
+
+        if float(raw.min()) < 0.16:
+            self.get_logger().warn('POSSIBLE COLLISION')
+
+        inc = scan.angle_increment
+        now = (self.get_clock().now() - self.start_time).nanoseconds / 1e9
+        passing = False
+        ranges, corners, i_min, start, end, length = self.gap_with(raw, inc, self.base_gap)
+
+        if now < self.hold_until:
+            r2, c2, m2, s2, e2, l2 = self.gap_with(raw, inc, self.hold_gap)
+            if l2 > 0:
+                ranges, corners, i_min, start, end, length = r2, c2, m2, s2, e2, l2
+                passing = True
+        else:
+            ahead = float(raw[np.abs(angles) <= np.radians(10)].min())
+            if ahead < self.pass_dist and now > self.wait_time:
+                r2, c2, m2, s2, e2, l2 = self.gap_with(raw, inc, max(self.base_gap, ahead + 0.5))
+                width = (e2 - s2) * inc * ahead
+                if l2 > 0 and width >= self.pass_width and float(r2[s2:e2 + 1].max()) >= self.pass_depth:
+                    ranges, corners, i_min, start, end, length = r2, c2, m2, s2, e2, l2
+                    passing = True
+                    self.hold_until = now + self.hold_time
 
         if length == 0:
             steering, speed = 0.0, 0.5
@@ -228,10 +291,24 @@ class MiGap(Node):
             steering = np.clip(angles[best], -0.4189, 0.4189)
             ratio = min(abs(steering) / self.steer_for_vmin, 1.0)
             speed_a = self.v_max - (self.v_max - self.v_min) * ratio
-            front = raw[np.abs(angles) <= np.radians(self.front_cone_deg)]
-            free = max(float(front.min()) - self.front_margin, 0.0)
-            speed_b = float(np.sqrt(self.v_min ** 2 + 2.0 * self.brake_decel * free))
+            aim = 2.0 if passing else 6.0
+            d = float(raw[np.abs(angles - steering) <= np.radians(aim)].min())
+            if not passing:
+                d = min(d, float(raw[np.abs(angles) <= np.radians(self.front_cone_deg)].min()))
+            free = max(d - self.front_margin, 0.0)
+            speed_b = float(np.sqrt((self.v_min // 1.5 )** 2 + 2.0 * self.brake_decel * free))
             speed = min(speed_a, speed_b)
+            if not passing:
+                side = raw[np.abs(angles) <= np.radians(60)]
+                if float(side.min()) < 0.6:
+                    speed = min(speed, 1.5)
+
+        if self.yaw is not None and self.yaw_hist and self.odom_dist - self.yaw_hist[0][0] >= 0.9 * self.turn_look:
+            diff = math.atan2(math.sin(self.yaw - self.yaw_hist[0][1]), math.cos(self.yaw - self.yaw_hist[0][1]))
+            if diff > self.max_turn:
+                steering = -0.4189
+            elif diff < -self.max_turn:
+                steering = 0.4189
 
         self.get_logger().info(
             f'Corners: {corners:2d}  '

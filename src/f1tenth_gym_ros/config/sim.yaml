@@ -46,7 +46,7 @@ bridge:
     map_img_ext: '.png'
 
     # opponent parameters
-    num_agent: 2
+    num_agent: 4
 
     # ego starting pose on map
     sx: 0.0
@@ -57,6 +57,13 @@ bridge:
     sx1: -3.70
     sy1: -4.21
     stheta1: -2.14
+
+    sx2: -8.08
+    sy2: -11.63
+    stheta2: -2.14
+    sx3: -13.47
+    sy3: -21.06
+    stheta3: -2.14
 
     # teleop
     kb_teleop: True
