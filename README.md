@@ -310,6 +310,117 @@ ros2 run controllers mi_gap_parte2
 
 I used Claude, from Anthropic, as an assistant during the project. It helped me diagnose errors, use GitHub and improve certain parts of the controller mi_gap_node.py where I was stuck.
 
+# Part 3: race with four robots
+
+## What Part 3 asks for
+
+- Run a race of 10 laps with the main car and three rival robots, first on the empty track and then on the track with obstacles.
+- Record the scan, odometry and drive topics of the four cars and convert them to CSV.
+
+## Result
+
+- Part 3a, empty track: 10 laps with no collision, overtaking the three rivals. Video: https://youtu.be/N0zOQGnQ-r8
+- Part 3b, track with obstacles: 10 laps with no collision, overtaking the rivals. Video: https://youtu.be/7PQtnE7NadA
+- The data of both races is in the Recorded data section. Each folder has twelve files, three for each car. The files of the rivals start with opp_, opp2_ and opp3_.
+
+## What I did
+
+- I extended gym_bridge.py so the simulator supports up to four cars. The original bridge only allowed two.
+- I added two more rival robots, opp2_gap_node.py and opp3_gap_node.py, with their own robot models opp2_racecar.xacro and opp3_racecar.xacro. In the simulation they appear as ROBOT3 and ROBOT4, and opp_gap_node.py is ROBOT2.
+- Each rival shows its name and its lap count in RViz and draws a line with its path, in red for ROBOT2, purple for ROBOT3 and orange for ROBOT4. The main car keeps the yellow text and the green line.
+- I added race_table_node.py, which shows a race table in a corner of RViz with the position, laps, best lap and current time of each car. It uses the OverlayText display from rviz_2d_overlay_plugins.
+- I added an overtaking mode to mi_gap_parte2_node.py. Normally a car a few meters ahead counts as free space, so the main car aims at it and brakes behind it. In the overtaking mode, when something is closer than pass_dist in front, the car only counts as free the rays that go beyond that object. The gap then moves to one side of the rival. If that side gap is wide and long enough, the car takes it without braking for the rival and keeps that side for 1.5 s so it does not cut back into it. It does not try to overtake during the first 10 s, because at the start all the cars are together.
+- I added a protection against turning around. The car compares its current heading with the heading it had 3 m before, using its own odometry. If it turned more than 100 degrees in those 3 m, it is not allowed to keep turning that way. The tightest curve of the track turns about 98 degrees in 3 m, so normal curves are not affected.
+- Each controller processes at most 100 scans per second, the same rate at which the simulator moves the cars. This lowers the load of the computer, which was making the cars react late while recording.
+
+## Simulator configuration
+
+In src/f1tenth_gym_ros/config/sim.yaml:
+
+- num_agent is 4.
+- The main car starts at 0.0, 0.0. ROBOT2 starts at -2.70, -4.21, ROBOT3 at -8.08, -12.63 and ROBOT4 at -13.47, -21.06. All of them have heading -2.14. That puts the rivals 5 m, 15 m and 25 m ahead of the main car.
+- For Part 3a, map_path points to Catalunya_map. For Part 3b, it points to Catalunya_obs.
+- After changing sim.yaml, rebuild the simulator package:
+
+```
+cd /home/david/F1Tenth-Repository
+colcon build --symlink-install --packages-select f1tenth_gym_ros
+source install/setup.bash
+```
+
+In mi_gap_parte2_node.py, the overtaking mode is set with pass_dist and pass_width:
+
+- Part 3a, empty track: pass_dist 5.0 and pass_width 0.8.
+- Part 3b, track with obstacles: pass_dist 3.0 and pass_width 1.0. With obstacles the track is narrow, so the car only overtakes when the gap beside the rival is very wide.
+
+## How to run Part 3
+
+Start the container first with ~/f1tenth_docker/run.sh. Open every other terminal with docker exec -it f1tenth bash and run these lines first in each one:
+
+```
+cd /home/david/F1Tenth-Repository
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+```
+
+- Install the plugin for the race table. This has to be done again every time the container is created:
+
+```
+apt update && apt install -y ros-humble-rviz-2d-overlay-plugins
+```
+
+- Terminal 1, simulator:
+
+```
+ros2 launch f1tenth_gym_ros gym_bridge_launch.py
+```
+
+- Terminal 2, race table:
+
+```
+ros2 run controllers race_table
+```
+
+- Terminal 3, main car:
+
+```
+ros2 run controllers mi_gap_parte2
+```
+
+- Terminal 4, ROBOT2:
+
+```
+ros2 run controllers opp_gap
+```
+
+- Terminal 5, ROBOT3:
+
+```
+ros2 run controllers opp2_gap
+```
+
+- Terminal 6, ROBOT4:
+
+```
+ros2 run controllers opp3_gap
+```
+
+- The cars only move when the four controllers are running.
+- If the race table does not appear in RViz, use Add, choose OverlayText and set its topic to /race_table.
+- To record the data, open another terminal before starting the controllers and run:
+
+```
+ros2 bag record -s mcap /scan /drive /ego_racecar/odom /opp_scan /opp_drive /opp_racecar/odom /opp2_scan /opp2_drive /opp2_racecar/odom /opp3_scan /opp3_drive /opp3_racecar/odom -o bags/race
+```
+
+- Stop it with Ctrl+C when the main car finishes the 10 laps, and convert it with python3 tools/bag_to_csv.py bags/race. The mcap format needs the package ros-humble-rosbag2-storage-mcap, and line 12 of bag_to_csv.py must use storage_id mcap. The recordings of Part 1 and Part 2 use sqlite3.
+
+## Limitations of Part 3
+
+- The track is about 2.5 m wide, so next to a rival there is less than 1 m free. Overtaking next to an obstacle is where most of the crashes happened during the tests.
+- The result depends on the load of the computer. Recording the screen or running other programs at the same time made the cars react late and crash.
+- In the final version of the repository, sim.yaml is set up for Part 3b. To run Part 1 or Part 2 again, change num_agent and map_path as explained in those sections.
+
 # References
 
 - Course repository: https://github.com/widegonz/F1Tenth-Repository
