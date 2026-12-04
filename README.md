@@ -319,8 +319,11 @@ I used Claude, from Anthropic, as an assistant during the project. It helped me 
 
 ## Result
 
+
 - Part 3a, empty track: 10 laps with no collision, overtaking the three rivals. Video: https://youtu.be/N0zOQGnQ-r8
+- Lap time for part A of around 57.4 s.
 - Part 3b, track with obstacles: 10 laps with no collision, overtaking the rivals. Video: https://youtu.be/7PQtnE7NadA
+- Lap time for part B of around 66.15 s.
 - The data of both races is in the Recorded data section. Each folder has twelve files, three for each car. The files of the rivals start with opp_, opp2_ and opp3_.
 
 ## What I did
