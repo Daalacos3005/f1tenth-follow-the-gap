@@ -268,16 +268,16 @@ class MiOpp(Node):
             if float(side.min()) < 0.6:
                 speed = min(speed, 1.5)
 
-        self.get_logger().info(
-            f'Corners: {corners:2d}  '
-            f'Closest: {np.degrees(angles[i_min]):6.1f} deg  '
-            f'Gap: [{np.degrees(angles[start]):6.1f}, {np.degrees(angles[end]):6.1f}] deg  '
-            f'Target: {np.degrees(angles[best]):6.1f} deg  '
-            f'Steering: {np.degrees(steering):6.1f} deg  '
-            f'Speed: {speed:4.1f} m/s' 
-            f'Laps: {self.lap_count}  '
-            f'Best: {(self.best_lap or 0.0):7.3f} s',
-            throttle_duration_sec=0.5)
+        #self.get_logger().info(
+         #   f'Corners: {corners:2d}  '
+          #  f'Closest: {np.degrees(angles[i_min]):6.1f} deg  '
+          #  f'Gap: [{np.degrees(angles[start]):6.1f}, {np.degrees(angles[end]):6.1f}] deg  '
+          #  f'Target: {np.degrees(angles[best]):6.1f} deg  '
+         #   f'Steering: {np.degrees(steering):6.1f} deg  '
+         #   f'Speed: {speed:4.1f} m/s' 
+         #   f'Laps: {self.lap_count}  '
+        #    f'Best: {(self.best_lap or 0.0):7.3f} s',
+        #    throttle_duration_sec=0.5)
 
         if self.yaw is not None and self.yaw_hist and self.odom_dist - self.yaw_hist[0][0] >= 0.9 * self.turn_look:
             diff = math.atan2(math.sin(self.yaw - self.yaw_hist[0][1]), math.cos(self.yaw - self.yaw_hist[0][1]))

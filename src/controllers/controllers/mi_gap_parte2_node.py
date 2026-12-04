@@ -23,16 +23,16 @@ class MiGap(Node):
         self.disparity_threshold = 0.3    
         self.bubble_radius = 0.45         
         self.gap_threshold = 1.7          
-        self.v_max = 8.0               
-        self.v_min = 4.0               
+        self.v_max = 8.0             
+        self.v_min = 3.6            
         self.steer_for_vmin = 0.35   
         
-        self.brake_decel = 5.5
+        self.brake_decel = 6.0
         self.front_margin = 2.0
         self.front_cone_deg = 9.0
 
         self.base_gap = self.gap_threshold
-        self.pass_dist = 5.0
+        self.pass_dist = 2.7
         self.pass_width = 0.60
         self.pass_depth = 8.0
         self.hold_time = 1.5
