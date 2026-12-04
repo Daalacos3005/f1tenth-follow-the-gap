@@ -19,7 +19,7 @@ I recorded the topics /scan, /ego_racecar/odom and /drive with ros2 bag during t
 - Part 1 data: https://drive.google.com/file/d/1KSzitwdU4pR1uaGulKx8Iug8MXLm-JPS/view?usp=sharing
 - Part 2 data: https://drive.google.com/file/d/1RnzC3khG2e_c9VdPasu_zdGBQ8Wc0TtR/view?usp=sharing
 - Part 3a data:https://drive.google.com/file/d/12YfdFcnW9OwkJ0YTlV5Dqa0eMaYKC-uR/view?usp=drive_link
-- Part 3b data (prueba sin rebasar) :https://drive.google.com/file/d/16-Ad3rcB-M6u1SYgsGWg4H-YqsHtlFsV/view?usp=sharing
+- Part 3b data : https://drive.google.com/file/d/1xf9w1uQ3OnT0Pe9RvFNJzgkj2w9XFBcd/view?usp=drive_link
 
 Each folder has three files per car:
 
